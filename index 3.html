@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central de Comunicação — Festival das Ideias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+:root{
+  --verde:#6BBD4A; --azul:#2C98D4; --rosa:#D649C5;
+  --vermelho:#D84338; --amarelo:#EEB637; --off:#F9F9F9; --preto:#19151E;
+  --rosa-claro:#ffe1f6; --azul-claro:#b8e2ed; --azul-2:#57a7f1; --lima:#e6e000; --verde-2:#a4cd45;
+  --t:'Instrument Sans', system-ui, sans-serif;
+  --b:'Bai Jamjuree', system-ui, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#cfd6f5}
+body{font-family:var(--b);color:var(--preto);-webkit-font-smoothing:antialiased}
+button{font-family:var(--b);color:var(--preto);cursor:pointer;border:none;background:none}
+button:focus-visible{outline:4px solid var(--azul);outline-offset:3px}
+
+/* ---------- PALCO 16:9 ---------- */
+#viewport{position:fixed;inset:0;overflow:hidden;
+  background:linear-gradient(100deg,var(--rosa-claro) 0%,#cdd3f6 50%,var(--azul-2) 100%)}
+#viewport::before{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(25,21,30,.07) 2px,transparent 2px),linear-gradient(90deg,rgba(25,21,30,.07) 2px,transparent 2px);
+  background-size:72px 72px}
+.stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+
+.win-shadow{position:absolute;left:44px;top:42px;right:14px;bottom:12px;border-radius:26px;
+  background:linear-gradient(100deg,var(--verde-2),var(--lima))}
+.win{position:absolute;left:28px;top:24px;right:30px;bottom:30px;border-radius:26px;background:var(--off);
+  border:3px solid var(--rosa);overflow:hidden;display:flex;flex-direction:column}
+
+/* barra de título */
+.titlebar{height:76px;background:var(--rosa);display:flex;align-items:center;padding:0 22px 0 26px;gap:20px;flex-shrink:0}
+.app-mark{width:44px;height:44px;border-radius:12px;background:var(--off);border:3px solid var(--preto);display:grid;place-items:center}
+.app-name{font-family:var(--t);font-weight:700;font-size:34px;letter-spacing:.01em;color:var(--preto)}
+.app-sub{font-family:var(--b);font-weight:600;font-size:20px;letter-spacing:.14em;text-transform:uppercase;
+  background:var(--off);border:2.5px solid var(--preto);border-radius:999px;padding:5px 18px}
+.titlebar .spacer{flex:1}
+.reset-all{font-size:17px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:8px 16px;border-radius:999px;border:2.5px solid var(--preto);background:transparent}
+.reset-all:hover{background:var(--off)}
+.winctl{display:flex;align-items:center;gap:20px;margin-left:8px}
+
+/* barra de ferramentas / navegação */
+.toolbar{height:92px;border-bottom:3px solid var(--rosa);display:flex;align-items:center;padding:0 22px;gap:12px;flex-shrink:0;background:var(--off)}
+.navbtn{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;border:2.5px solid transparent;transition:background .15s,border-color .15s}
+.navbtn:hover:not(:disabled){background:var(--rosa-claro);border-color:var(--rosa)}
+.navbtn:disabled{opacity:.28;cursor:default}
+.navsep{width:2px;height:48px;background:rgba(214,73,197,.45);margin:0 8px}
+.tabs{flex:1;display:flex;gap:10px;height:64px;border:2.5px solid var(--rosa);border-radius:999px;padding:5px;align-items:stretch}
+.tab{flex:1 1 auto;padding:0 12px;border-radius:999px;font-weight:600;font-size:20px;display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;transition:background .18s,color .18s}
+.tab .num{font-family:var(--t);font-weight:700;font-size:15px;opacity:.6}
+.tab:hover{background:var(--rosa-claro)}
+.tab.on{background:var(--preto);color:var(--off)}
+.tab.on .num{opacity:.8}
+
+/* área de conteúdo */
+.content{flex:1;position:relative;overflow:hidden;
+  background-color:var(--off);
+  background-image:linear-gradient(rgba(44,152,212,.10) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(44,152,212,.10) 1.5px,transparent 1.5px);
+  background-size:48px 48px;background-position:-1px -1px}
+.section{position:absolute;inset:0;padding:30px 44px;animation:secIn .35s ease both}
+@keyframes secIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* rótulos / tipografia */
+.label{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:.16em;text-transform:uppercase;
+  border:2px solid var(--preto);border-radius:999px;padding:5px 16px;background:var(--off)}
+.label .dot{width:10px;height:10px;border-radius:50%;background:var(--rosa)}
+.h1{font-family:var(--t);font-weight:700;font-size:56px;line-height:1.05;letter-spacing:-.01em}
+.h2{font-family:var(--t);font-weight:600;font-size:36px;line-height:1.1}
+
+/* botões de ação */
+.btn{height:64px;padding:0 28px;border-radius:999px;border:3px solid var(--preto);background:var(--off);
+  font-weight:600;font-size:23px;display:inline-flex;align-items:center;gap:12px;
+  box-shadow:5px 5px 0 var(--preto);transition:transform .12s,box-shadow .12s,background .15s;white-space:nowrap}
+.btn:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--preto)}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:2px 2px 0 var(--preto)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.escuro{background:var(--preto);color:var(--off)}
+.btn.verde{background:var(--verde)} .btn.azul{background:var(--azul)} .btn.rosa{background:var(--rosa)} .btn.amarelo{background:var(--amarelo)}
+.btn.discreto{box-shadow:none;border-width:2.5px;height:58px;font-size:21px}
+.btn.discreto:hover:not(:disabled){box-shadow:none;transform:none;background:var(--rosa-claro)}
+.btn.sm{height:54px;font-size:20px;padding:0 22px}
+
+/* ---------- PARTICIPANTES ---------- */
+.part-row{display:flex;gap:22px;margin-top:14px}
+.part{flex:1;height:112px;border:3px solid var(--preto);border-radius:22px;background:var(--off);display:flex;align-items:center;gap:18px;padding:0 22px}
+.part-ico{width:72px;height:72px;border-radius:18px;border:3px solid var(--preto);display:grid;place-items:center;flex-shrink:0}
+.part-name{font-family:var(--t);font-weight:600;font-size:28px;line-height:1.1}
+.part-kind{font-size:16px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+
+/* ---------- CARTÃO DE COMUNICADO ---------- */
+.card{--k:1;width:calc(var(--k)*420px);background:var(--off);border:calc(var(--k)*3px) solid var(--preto);border-radius:calc(var(--k)*20px);
+  box-shadow:calc(var(--k)*9px) calc(var(--k)*9px) 0 var(--preto);overflow:hidden;flex-shrink:0;text-align:left}
+.card-bar{height:calc(var(--k)*56px);background:var(--azul);border-bottom:calc(var(--k)*3px) solid var(--preto);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--k)*20px)}
+.card-id{font-family:var(--t);font-weight:700;font-size:calc(var(--k)*25px);letter-spacing:.02em}
+.card-dots{display:flex;gap:calc(var(--k)*8px)}
+.card-dots i{width:calc(var(--k)*15px);height:calc(var(--k)*15px);border-radius:50%;border:calc(var(--k)*2.5px) solid var(--preto);background:var(--off)}
+.card-body{padding:calc(var(--k)*22px) calc(var(--k)*22px) calc(var(--k)*24px);display:flex;flex-direction:column;gap:calc(var(--k)*14px)}
+.f-label{font-weight:600;font-size:calc(var(--k)*16px);letter-spacing:.16em;text-transform:uppercase;margin-bottom:calc(var(--k)*6px)}
+.f-box{min-height:calc(var(--k)*56px);border:calc(var(--k)*2.5px) solid var(--preto);border-radius:calc(var(--k)*12px);background:#fff;
+  padding:calc(var(--k)*11px) calc(var(--k)*16px);font-weight:500;font-size:calc(var(--k)*25px);line-height:1.3;display:flex;align-items:center}
+.f-box.big{min-height:calc(var(--k)*136px);align-items:flex-start}
+
+.cards-row{display:flex;gap:44px;margin-top:16px;justify-content:space-between}
+.card-btn{display:block;border-radius:22px;transition:transform .18s}
+.card-btn:hover{transform:translateY(-8px) rotate(-.6deg)}
+.card-btn:active{transform:translateY(-2px)}
+
+.home-foot{position:absolute;left:44px;right:44px;bottom:26px;display:flex;align-items:center;gap:22px}
+.hint{font-size:20px;font-weight:500;opacity:.65;display:flex;align-items:center;gap:10px}
+
+/* ---------- SOBREPOSIÇÃO (ampliar / comparar) ---------- */
+.overlay{position:absolute;inset:0;z-index:20;background:rgba(249,249,249,.93);backdrop-filter:blur(8px);
+  display:flex;flex-direction:column;align-items:center;padding:22px 44px 24px;animation:ovIn .25s ease both}
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+.ov-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:70px;width:100%}
+.ov-col{display:flex;flex-direction:column;align-items:flex-start;gap:16px;animation:pop .35s cubic-bezier(.2,.9,.3,1.2) both}
+.ov-col.slide{animation:slideIn .45s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}
+.ver-tag{font-weight:600;font-size:20px;letter-spacing:.14em;text-transform:uppercase;padding:6px 18px;border-radius:999px;border:2.5px solid var(--preto);background:var(--off)}
+.ver-tag.rev{background:var(--amarelo)}
+.ov-controls{margin-top:20px;display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:nowrap}
+.ov-top{display:flex;align-items:center;gap:18px;width:100%;margin-bottom:8px}
+.chip{height:58px;min-width:74px;padding:0 18px;border-radius:16px;border:3px solid var(--preto);background:var(--off);
+  font-family:var(--t);font-weight:700;font-size:24px;transition:background .15s,transform .12s}
+.chip:hover{transform:translateY(-2px)}
+.chip.on{background:var(--preto);color:var(--off)}
+.seg{display:flex;border:3px solid var(--preto);border-radius:999px;overflow:hidden;height:58px;background:var(--off)}
+.seg button{padding:0 24px;font-weight:600;font-size:20px}
+.seg button.on{background:var(--preto);color:var(--off)}
+.empty-msg{font-size:26px;font-weight:500;opacity:.55}
+
+/* ---------- SIMULAR ENVIO ---------- */
+.sim-wrap{display:flex;gap:34px;height:100%}
+.sim-side{width:420px;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+.sim-side>*{flex-shrink:0}
+.chip-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.chip-grid .chip{height:64px;font-size:22px}
+.side-lbl{font-weight:600;font-size:16px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;margin-bottom:-6px}
+.sim-canvas{flex:1;position:relative;border:3px solid var(--preto);border-radius:26px;background:rgba(255,255,255,.75);overflow:hidden}
+.net{position:absolute;left:0;top:0;width:1328px;height:786px}
+.node{position:absolute;border:3px solid var(--preto);border-radius:22px;background:var(--off);display:flex;align-items:center;gap:16px;padding:0 20px;
+  transition:box-shadow .3s,transform .3s}
+.node .part-ico{width:68px;height:68px}
+.node .nm{font-family:var(--t);font-weight:600;font-size:27px;line-height:1.1}
+.node.got{animation:got .6s ease}
+@keyframes got{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+.hub{position:absolute;width:170px;height:170px;border-radius:50%;border:3px solid var(--preto);background:var(--off);display:grid;place-items:center}
+.hub-ring{position:absolute;inset:-18px;border-radius:50%;border:2.5px dashed rgba(25,21,30,.35)}
+.hub-lbl{position:absolute;top:100%;left:50%;transform:translate(-50%,24px);font-weight:600;font-size:17px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;opacity:.7}
+.mini{position:absolute;left:0;top:0;width:262px;background:var(--off);border:3px solid var(--preto);border-radius:16px;box-shadow:6px 6px 0 var(--preto);overflow:hidden;z-index:5;
+  will-change:transform,opacity}
+.mini .mb{height:36px;background:var(--azul);border-bottom:3px solid var(--preto);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font-family:var(--t);font-weight:700;font-size:16px;white-space:nowrap}
+.mini .mrow{display:flex;gap:8px;align-items:baseline;padding:5px 12px 0;font-size:16px;font-weight:500;line-height:1.22}
+.mini .mrow b{font-weight:600;font-size:12px;letter-spacing:.12em;width:42px;flex-shrink:0}
+.mini .mrow span{flex:1;min-height:24px;border-bottom:2px solid rgba(25,21,30,.35)}
+.mini .mrow:last-child{padding-bottom:12px}
+
+.seg-modo{flex-direction:column;height:auto;border-radius:20px}
+.seg-modo button{height:46px;text-align:left;padding:0 20px;font-size:19px}
+.seg-modo button+button{border-top:2.5px solid var(--preto)}
+.side-hint{margin-top:22px;font-size:18px;font-weight:500;opacity:.7;line-height:1.3}
+.sim-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.map-bar{display:flex;align-items:center;gap:14px;height:60px;flex-shrink:0}
+.zona{position:absolute;border:2.5px dashed rgba(44,152,212,.8);border-radius:30px;background:rgba(184,226,237,.25)}
+.zona-lbl{position:absolute;left:28px;top:0;transform:translateY(-50%);background:var(--azul);border:2.5px solid var(--preto);border-radius:999px;padding:4px 16px;font-weight:600;font-size:16px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+.amb{position:absolute;border:3px solid var(--preto);border-radius:20px;background:var(--off);padding:0 16px;display:flex;align-items:center}
+.amb.got{animation:got .6s ease}
+.amb-id{display:flex;flex-direction:column;gap:8px;width:158px}
+.amb-nm{font-family:var(--t);font-weight:600;font-size:21px;line-height:1.1}
+.equip{position:absolute;line-height:0}
+.equip.reveal{animation:pop .45s cubic-bezier(.2,.9,.3,1.25) both}
+.cabo-in{animation:fadeIn .5s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.token{position:absolute;left:0;top:0;width:66px;height:66px;border-radius:50%;background:var(--rosa);border:3px solid var(--preto);display:grid;place-items:center;box-shadow:4px 4px 0 var(--preto);z-index:6;will-change:transform,opacity}
+
+/* ---------- REGRAS ---------- */
+.rules{display:flex;gap:40px;margin-top:44px;justify-content:center}
+.rule{width:540px;height:480px;border-radius:28px;position:relative}
+.rule.off{border:3px dashed rgba(25,21,30,.35);display:grid;place-items:center;background:rgba(255,255,255,.4)}
+.rule.off .ghost{font-family:var(--t);font-weight:700;font-size:120px;color:rgba(25,21,30,.12)}
+.rule.off.next{cursor:pointer;border-color:rgba(25,21,30,.55)}
+.rule.off.next:hover{background:rgba(255,255,255,.85)}
+.rule.on{border:3px solid var(--preto);box-shadow:10px 10px 0 var(--preto);overflow:hidden;animation:ruleIn .5s cubic-bezier(.2,.9,.3,1.25) both;display:flex;flex-direction:column}
+@keyframes ruleIn{from{opacity:0;transform:translateY(40px) rotate(-3deg) scale(.92)}to{opacity:1;transform:none}}
+.rule-top{height:200px;display:flex;align-items:center;justify-content:space-between;padding:0 34px;border-bottom:3px solid var(--preto)}
+.rule-n{font-family:var(--t);font-weight:700;font-size:92px;line-height:1}
+.rule-ico{width:132px;height:132px;border-radius:30px;background:var(--off);border:3px solid var(--preto);display:grid;place-items:center;animation:icoIn .6s .2s cubic-bezier(.2,.9,.3,1.4) both}
+@keyframes icoIn{from{transform:scale(0) rotate(-20deg)}to{transform:none}}
+.rule-txt{flex:1;background:var(--off);padding:34px;font-family:var(--t);font-weight:600;font-size:44px;line-height:1.18}
+.rules-foot{display:flex;justify-content:center;gap:18px;margin-top:52px}
+
+/* ---------- COMUNICAÇÃO DIGITAL ---------- */
+.dig-scene{position:relative;height:430px;margin-top:14px}
+.data-chip{position:absolute;left:0;top:0;offset-rotate:0deg;padding:10px 18px;border-radius:14px;background:var(--preto);color:var(--verde);
+  font-family:var(--b);font-weight:700;font-size:26px;letter-spacing:.14em;border:3px solid var(--preto);box-shadow:0 0 0 4px var(--off)}
+.data-chip.run{animation:travel 1.8s cubic-bezier(.45,0,.25,1) forwards}
+@keyframes travel{from{offset-distance:0%}to{offset-distance:100%}}
+.data-chip.conf{background:var(--verde);color:var(--preto);letter-spacing:.04em;font-family:var(--t)}
+.data-chip.run-back{animation:travelBack 1.8s cubic-bezier(.45,0,.25,1) forwards}
+@keyframes travelBack{0%{offset-distance:100%;opacity:0}8%{opacity:1}100%{offset-distance:0%;opacity:1}}
+.def{margin:18px auto 0;width:1400px;border:3px solid var(--preto);border-radius:26px;overflow:hidden;box-shadow:10px 10px 0 var(--preto);background:var(--off);animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both}
+.def-bar{height:70px;background:var(--rosa);border-bottom:3px solid var(--preto);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+.def-title{font-family:var(--t);font-weight:700;font-size:36px;letter-spacing:.02em}
+.def-body{padding:28px 40px 32px;font-family:var(--b);font-weight:500;font-size:40px;line-height:1.3}
+.def-slot{height:240px}
+.dig-foot{position:absolute;left:44px;right:44px;bottom:26px;display:flex;justify-content:center;gap:18px}
+
+/* ---------- MISSÃO ---------- */
+.mission{display:flex;gap:56px;height:100%;align-items:center;padding:0 10px}
+.m-left{flex:1}
+.m-title{font-family:var(--t);font-weight:700;font-size:72px;line-height:1;letter-spacing:-.015em;margin-top:22px}
+.m-pill{display:inline-block;background:var(--rosa);border:3px solid var(--preto);border-radius:999px;padding:8px 34px 14px;margin-top:14px;box-shadow:8px 8px 0 var(--preto);transform:rotate(-2deg)}
+.m-text{font-size:34px;font-weight:500;line-height:1.3;margin-top:44px;max-width:780px}
+.teams{display:flex;gap:16px;margin-top:40px}
+.team{display:flex;align-items:center;gap:12px;border:3px solid var(--preto);border-radius:999px;padding:8px 22px 8px 8px;font-family:var(--t);font-weight:600;font-size:26px;background:var(--off)}
+.team .part-ico{width:54px;height:54px;border-radius:50%}
+.m-right{width:760px;display:flex;flex-direction:column;gap:26px}
+.remind{display:flex;align-items:center;gap:26px;border:3px solid var(--preto);border-radius:24px;background:var(--off);padding:22px 30px;min-height:140px;box-shadow:8px 8px 0 var(--preto);animation:pop .4s both}
+.opt-row{display:flex;justify-content:flex-end;margin-bottom:-4px}
+.opt-seg{height:50px}
+.opt-seg button{font-size:18px;padding:0 18px}
+.remind .rn{width:84px;height:84px;border-radius:20px;border:3px solid var(--preto);display:grid;place-items:center;font-family:var(--t);font-weight:700;font-size:44px;flex-shrink:0}
+.remind .rt{font-family:var(--t);font-weight:600;font-size:36px;line-height:1.15}
+
+/* ---------- MODO SIMPLES ---------- */
+.sec-com-simples{display:flex;flex-direction:column}
+.com-centro{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding-bottom:70px}
+.com-centro .cards-row{margin-top:0}
+.com-centro>.label{align-self:flex-start}
+.sim-side.estreito{width:360px}
+.sim-acoes{display:flex;gap:12px}
+.sim-acoes.empilhado{flex-direction:column}
+.sim-acoes.empilhado .btn{flex:none !important;height:56px}
+.modo-btn.on{background:var(--off)}
+.irpara{position:relative}
+.irpara-menu{position:absolute;top:calc(100% + 12px);right:0;z-index:50;min-width:330px;background:var(--off);border:3px solid var(--preto);border-radius:18px;box-shadow:7px 7px 0 var(--preto);padding:8px;animation:pop .2s both}
+.irpara-menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;border-radius:12px;font-weight:600;font-size:20px}
+.irpara-menu button .num{font-family:var(--t);font-weight:700;font-size:15px;opacity:.6;width:24px}
+.irpara-menu button:hover{background:var(--rosa-claro)}
+.irpara-menu button.on{background:var(--preto);color:var(--off)}
+
+/* ---------- INVENTÁRIO ---------- */
+.inv-head{display:flex;align-items:center;gap:22px;height:64px}
+.inv-sub{font-weight:600;font-size:21px;border:2.5px solid var(--preto);border-radius:999px;padding:6px 18px;background:var(--off);white-space:nowrap}
+.inv-cards{display:flex;gap:28px;margin-top:16px}
+.inv-card{flex:1;min-width:0;height:420px;border:3px solid var(--preto);border-radius:22px;background:var(--off);box-shadow:9px 9px 0 var(--preto);overflow:hidden;display:flex;flex-direction:column}
+.inv-bar{height:48px;flex-shrink:0;background:var(--amarelo);border-bottom:3px solid var(--preto);display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-family:var(--t);font-weight:700;font-size:19px;letter-spacing:.06em}
+.inv-body{flex:1;min-height:0;padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.inv-top{position:relative;display:flex;gap:18px;height:140px;flex-shrink:0;width:100%;text-align:left;align-items:flex-start;
+  padding:2px;margin:-2px;border-radius:18px;cursor:pointer;transition:background .15s}
+.inv-top:hover{background:rgba(238,182,55,.16)}
+.inv-top:focus-visible{outline:4px solid var(--azul);outline-offset:3px}
+.inv-ill{width:120px;height:120px;border:3px solid var(--preto);border-radius:20px;background:#fff;display:grid;place-items:center;flex-shrink:0}
+.inv-txt{display:flex;flex-direction:column;flex:1;min-width:0;padding-right:38px}
+.inv-nome{font-family:var(--t);font-weight:700;font-size:29px;line-height:1.1;margin-bottom:6px;display:block}
+.inv-desc{font-size:20px;font-weight:500;line-height:1.28;display:block}
+.inv-desc-in{display:block;animation:fadeUp .4s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.inv-tog{position:absolute;right:4px;top:4px;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--preto);background:var(--off);display:grid;place-items:center;color:var(--preto)}
+.inv-top.on .inv-tog{background:var(--preto);color:var(--off)}
+.inv-acao{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.inv-q{align-self:flex-start;animation:fadeUp .35s ease both}
+.inv-or{flex:1;min-height:0;border:3px solid var(--preto);border-radius:16px;padding:10px 16px;animation:pop .35s both}
+/* Inventário no modo simples: cartões maiores, layout vertical, sem painéis complementares */
+.inv-simples .inv-card{height:790px}
+.inv-simples .inv-bar{height:56px;font-size:21px}
+.inv-simples .inv-body{padding:22px 24px 24px;gap:16px}
+.inv-simples .inv-top{flex-direction:column;align-items:center;text-align:center;height:384px;gap:16px}
+.inv-simples .inv-ill{width:178px;height:178px;border-radius:26px}
+.inv-simples .inv-txt{align-items:center;padding:0 10px;width:100%}
+.inv-simples .inv-nome{font-size:38px;margin-bottom:10px}
+.inv-simples .inv-desc{font-size:25px;line-height:1.3}
+.inv-simples .inv-tog{width:40px;height:40px}
+.inv-simples .inv-q{align-self:center;height:62px;font-size:23px}
+.inv-simples .inv-or{flex:none;padding:16px 22px}
+.inv-simples .inv-or-t{font-size:24px;margin-bottom:8px}
+.inv-simples .inv-or-x{font-size:25px;line-height:1.3}
+.inv-or-t{font-family:var(--t);font-weight:700;font-size:20px;letter-spacing:.03em;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.inv-or-x{font-size:20px;font-weight:500;line-height:1.28}
+.inv-or-slot{flex:1;border:2.5px dashed rgba(25,21,30,.28);border-radius:16px}
+.inv-bottom{display:flex;gap:28px;margin-top:22px;height:270px}
+.inv-slot{flex:1;min-width:0;border:2.5px dashed rgba(25,21,30,.3);border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.45)}
+.inv-slot.open{border:none;background:none;display:block}
+.panel{height:100%;border:3px solid var(--preto);border-radius:22px;background:var(--off);box-shadow:8px 8px 0 var(--preto);overflow:hidden;display:flex;flex-direction:column;animation:pop .35s both}
+.panel-bar{height:54px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 8px 0 20px;border-bottom:3px solid var(--preto);font-family:var(--t);font-weight:700;font-size:22px;letter-spacing:.02em}
+.panel-x{margin-left:auto;width:40px;height:40px;border-radius:12px;border:2.5px solid var(--preto);display:grid;place-items:center;background:var(--off)}
+.panel-x:hover{background:var(--rosa-claro)}
+.panel-body{padding:16px 22px;display:flex;flex-direction:column;gap:12px}
+.amb-row{display:flex;gap:14px;align-items:flex-start;font-size:21px;font-weight:500;line-height:1.32}
+.amb-ico{width:40px;height:40px;border-radius:12px;border:2.5px solid var(--preto);display:grid;place-items:center;flex-shrink:0}
+.inv-com{display:flex;flex-direction:column;gap:14px;height:100%}
+.com-body{padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.com-row{display:flex;gap:16px}
+.com-row .com-f{flex:1}
+.com-f{display:flex;align-items:center;gap:10px}
+.com-l{font-weight:600;font-size:15px;letter-spacing:.14em;text-transform:uppercase;flex-shrink:0}
+.com-b{flex:1;min-height:44px;border:2.5px solid var(--preto);border-radius:10px;background:#fff;padding:7px 12px;font-weight:500;font-size:20px;line-height:1.3;display:flex;align-items:center}
+.lembrete{display:flex;align-items:center;gap:10px;justify-content:center;flex-shrink:0}
+.lem-step{font-family:var(--t);font-weight:600;font-size:20px;border:2.5px solid var(--preto);border-radius:999px;padding:6px 16px;background:var(--amarelo);white-space:nowrap}
+
+/* decorações */
+.deco{position:absolute;pointer-events:none}
+.pixy{position:absolute;right:40px;bottom:96px;height:210px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="viewport"><div class="stage" id="stage"><div id="root"></div></div></div>
+
+<script>
+/* Encaixa o palco 1920×1080 em qualquer janela, sem rolagem */
+(function(){
+  var st=document.getElementById('stage');
+  function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);st.style.transform='translate(-50%,-50%) scale('+s+')';}
+  window.addEventListener('resize',fit);fit();
+})();
+</script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useCallback, useLayoutEffect } = React;
+
+/* =====================================================================
+   CONTEÚDO EDITÁVEL
+   Altere textos, comunicados e regras aqui.
+   ===================================================================== */
+
+/* Ilustração oficial (opcional). Cole aqui o endereço data:image/png;base64,...
+   do PNG oficial da Pixy para que ela apareça discretamente na tela dos comunicados.
+   Deixe vazio para não exibir nenhum personagem. */
+const PIXY_IMG = "";
+
+const PARTICIPANTES = {
+  organizacao: { nome: "Organização do festival", curto: "Organização", cor: "var(--rosa)",    icone: "megafone" },
+  biblioteca:  { nome: "Biblioteca",              curto: "Biblioteca",  cor: "var(--azul)",    icone: "livro" },
+  laboratorio: { nome: "Laboratório",             curto: "Laboratório", cor: "var(--verde)",   icone: "frasco" },
+  estandes:    { nome: "Estandes",                curto: "Estandes",    cor: "var(--amarelo)", icone: "estande" },
+};
+const EQUIPES = ["biblioteca", "laboratorio", "estandes"];
+
+const COMUNICADOS = [
+  {
+    id: "01",
+    original: { de: "Organização do festival", para: "",            mensagem: "A apresentação começará às 10h." },
+    revisada: { de: "Organização do festival", para: "Laboratório", mensagem: "A apresentação começará às 10h." },
+  },
+  {
+    id: "02",
+    original: { de: "",                        para: "Biblioteca",  mensagem: "Entreguem os cartazes até as 9h." },
+    revisada: { de: "Organização do festival", para: "Biblioteca",  mensagem: "Entreguem os cartazes até as 9h." },
+  },
+  {
+    id: "03",
+    original: { de: "Organização do festival", para: "Estandes",    mensagem: "A apresentação mudou de sala." },
+    revisada: { de: "Organização do festival", para: "Estandes",    mensagem: "A apresentação dos estandes será na sala 5." },
+  },
+  {
+    id: "04",
+    original: { de: "Organização do festival", para: "Laboratório", mensagem: "A apresentação do laboratório começará às 14h, na sala 7." },
+    revisada: { de: "Organização do festival", para: "Laboratório", mensagem: "A apresentação do laboratório começará às 14h, na sala 7." },
+  },
+];
+
+const REGRAS = [
+  { texto: "Identificar quem envia a mensagem.",          cor: "var(--rosa)",    icone: "remetente" },
+  { texto: "Informar quem deve recebê-la.",               cor: "var(--azul)",    icone: "destinatario" },
+  { texto: "Transmitir uma orientação clara e completa.", cor: "var(--verde)",   icone: "mensagem" },
+];
+
+const PROTOCOLO = {
+  titulo: "PROTOCOLO DE COMUNICAÇÃO",
+  definicao: "Conjunto de regras compartilhadas que organiza a troca de dados entre dispositivos.",
+};
+
+const MISSAO = {
+  titulo1: "MISSÃO 1 —",
+  titulo2: "MESTRE MANDOU!",
+  texto: "Agora vocês vão testar regras de comunicação com as equipes do Festival das Ideias!",
+  /* Opção 1 a 4: apenas as três instruções da direita mudam */
+  opcoes: [
+    [
+      { texto: "Começar com “Mestre mandou”.",        icone: "fala" },
+      { texto: "Informar o nome da equipe.",          icone: "etiqueta" },
+      { texto: "Dizer qual ação deve ser realizada.", icone: "raio" },
+    ],
+    [
+      { texto: "Escrever três cartões com horários.", icone: "relogio" },
+      { texto: "Enviar conforme a ordem.",            icone: "ordem" },
+      { texto: "Receber e conferir o destinatário.",  icone: "destinatario" },
+    ],
+    [
+      { texto: "Confirmar a mensagem.",               icone: "check" },
+      { texto: "Definir um tempo de espera.",         icone: "ampulheta" },
+      { texto: "Simular uma falha na mensagem.",      icone: "falha" },
+    ],
+    [
+      { texto: "Receber um equipamento fictício (cartão).",         icone: "cartao" },
+      { texto: "Analisar as condições do eletrônico.",              icone: "lupa" },
+      { texto: "Decidir sobre reutilização, reciclagem ou reparos.", icone: "reciclar" },
+    ],
+  ],
+};
+const CORES_LEMBRETE = ["var(--rosa)", "var(--azul)", "var(--amarelo)"];
+
+const INVENTARIO = {
+  titulo: "INVENTÁRIO DE EQUIPAMENTOS",
+  subtitulo: "Festival das Ideias — Preparativos da escola",
+  equipamentos: [
+    { nome: "Computador antigo", ilustracao: "computador",
+      descricao: "Funciona e atende às necessidades da apresentação.",
+      acao: "REUTILIZAR", icone: "reciclar", cor: "var(--verde)",
+      orientacao: "Pode continuar sendo utilizado. Ser antigo não significa que precisa ser substituído." },
+    { nome: "Monitor novo", ilustracao: "monitor",
+      descricao: "Apresenta um defeito e ainda precisa de avaliação técnica para verificar a possibilidade de reparo.",
+      acao: "ENCAMINHAR PARA AVALIAÇÃO TÉCNICA", icone: "ferramenta", cor: "var(--amarelo)",
+      orientacao: "Um profissional deverá verificar se o reparo é possível." },
+    { nome: "Projetor antigo", ilustracao: "projetor",
+      descricao: "Foi avaliado por um profissional e não apresenta possibilidade de reparo ou reaproveitamento.",
+      acao: "ENCAMINHAR À COLETA ADEQUADA", icone: "coleta", cor: "var(--azul)",
+      orientacao: "Deve ser destinado a um ponto de recebimento de eletrônicos." },
+  ],
+  ambiental: {
+    titulo: "POR QUE ESSAS DECISÕES IMPORTAM?",
+    paragrafos: [
+      { icone: "folha", texto: "Reutilizar e reparar pode prolongar a vida útil dos equipamentos e reduzir a geração de resíduos." },
+      { icone: "gota",  texto: "O descarte inadequado de eletrônicos pode contaminar o solo e a água. Por isso, os aparelhos sem possibilidade de reaproveitamento precisam de destinação adequada." },
+    ],
+  },
+  comunicado: { de: "Biblioteca", para: "Organização", mensagem: "Vamos reutilizar o computador, pois ele funciona e atende à nossa apresentação." },
+  lembrete: ["Enviar", "Conferir o destinatário", "Confirmar o recebimento."],
+};
+
+const SECOES = [
+  { id: "comunicados", nome: "Comunicados" },
+  { id: "envio",       nome: "Simular envio" },
+  { id: "regras",      nome: "Regras de comunicação" },
+  { id: "digital",     nome: "Comunicação digital" },
+  { id: "missao",      nome: "Missão" },
+  { id: "inventario",  nome: "Inventário" },
+];
+
+/* =====================================================================
+   ÍCONES (SVG próprios, traço preto)
+   ===================================================================== */
+function Icon({ name, size = 40, stroke = "var(--preto)", sw = 3 }) {
+  const p = { fill: "none", stroke, strokeWidth: sw, strokeLinecap: "round", strokeLinejoin: "round" };
+  const paths = {
+    megafone: <g {...p}><path d="M6 17v6a2 2 0 0 0 2 2h4l12 7V8L12 15H8a2 2 0 0 0-2 2z"/><path d="M12 25l2 8h4l-1.5-7"/><path d="M29 15c1.5 1.3 1.5 8.7 0 10M33 12c3 3 3 13 0 16"/></g>,
+    livro: <g {...p}><path d="M20 10c-3-2.5-8-3-13-2v23c5-1 10-.5 13 2 3-2.5 8-3 13-2V8c-5-1-10-.5-13 2z"/><path d="M20 10v23"/></g>,
+    frasco: <g {...p}><path d="M15 6h10M17 6v10L8 31a3 3 0 0 0 2.6 4.5h18.8A3 3 0 0 0 32 31l-9-15V6"/><path d="M12 25h16"/></g>,
+    estande: <g {...p}><path d="M6 15l3-8h22l3 8"/><path d="M6 15c0 2.5 2.2 4 4.7 4s4.6-1.5 4.6-4c0 2.5 2.2 4 4.7 4s4.7-1.5 4.7-4c0 2.5 2.1 4 4.6 4S34 17.5 34 15"/><path d="M9 19v15h22V19"/><path d="M16 34v-8h8v8"/></g>,
+    remetente: <g {...p}><circle cx="14" cy="12" r="5"/><path d="M5 32c0-6 4-10 9-10s9 4 9 10"/><path d="M25 20h11M31 15l5 5-5 5"/></g>,
+    destinatario: <g {...p}><circle cx="26" cy="12" r="5"/><path d="M17 32c0-6 4-10 9-10s9 4 9 10"/><path d="M4 20h11M10 15l5 5-5 5"/></g>,
+    mensagem: <g {...p}><path d="M6 8h28a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2H16l-7 6v-6H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z"/><path d="M11 15h18M11 21h12"/></g>,
+    fala: <g {...p}><path d="M8 9h24a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H18l-8 6v-6H8a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z"/><path d="M13 16h0M20 16h0M27 16h0" strokeWidth={sw + 2}/></g>,
+    etiqueta: <g {...p}><path d="M5 9v10l15 15 14-14L19 5H9a4 4 0 0 0-4 4z"/><circle cx="12" cy="12" r="2.5"/></g>,
+    raio: <g {...p}><path d="M22 4L8 22h11l-2 14 15-19H21l1-13z"/></g>,
+    anterior: <g {...p}><path d="M33 20H8M17 10L7 20l10 10"/></g>,
+    proximo: <g {...p}><path d="M7 20h25M23 10l10 10-10 10"/></g>,
+    casa: <g {...p}><path d="M6 19L20 7l14 12"/><path d="M10 16v17h20V16"/><path d="M17 33v-9h6v9"/></g>,
+    reiniciar: <g {...p}><path d="M32 20a12 12 0 1 1-4-9"/><path d="M29 5v7h-7"/></g>,
+    fechar: <g {...p}><path d="M10 10l20 20M30 10L10 30"/></g>,
+    enviar: <g {...p}><path d="M35 5L4 18l12 5 4 12z"/><path d="M35 5L16 23"/></g>,
+    olho: <g {...p}><path d="M3 20s6-11 17-11 17 11 17 11-6 11-17 11S3 20 3 20z"/><circle cx="20" cy="20" r="5"/></g>,
+    comparar: <g {...p}><rect x="5" y="7" width="12" height="26" rx="2"/><rect x="23" y="7" width="12" height="26" rx="2"/></g>,
+    ampliar: <g {...p}><circle cx="17" cy="17" r="10"/><path d="M24.5 24.5L34 34M17 12v10M12 17h10"/></g>,
+    play: <g {...p}><path d="M12 7l20 13-20 13z"/></g>,
+    lampada: <g {...p}><path d="M14 27c0-3-5-6-5-12a11 11 0 0 1 22 0c0 6-5 9-5 12z"/><path d="M15 31h10M17 35h6"/></g>,
+    relogio: <g {...p}><circle cx="20" cy="20" r="15"/><path d="M20 11v9l6 4"/></g>,
+    ordem: <g {...p}><path d="M16 11h18M16 20h18M16 29h18"/><path d="M7 11h1M7 20h1M7 29h1" strokeWidth={sw + 2}/></g>,
+    check: <g {...p}><circle cx="20" cy="20" r="15"/><path d="M13 20l5 5 9-10"/></g>,
+    ampulheta: <g {...p}><path d="M11 5h18M11 35h18"/><path d="M13 5v5c0 5 14 6 14 10s-14 5-14 10v5M27 5v5c0 5-14 6-14 10s14 5 14 10v5"/></g>,
+    falha: <g {...p}><path d="M6 6h28a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2H16l-7 6v-6H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M15 11l10 10M25 11L15 21"/></g>,
+    cartao: <g {...p}><rect x="5" y="9" width="30" height="22" rx="3"/><path d="M10 16h12M10 23h8"/><rect x="25" y="19" width="6" height="7" rx="1"/></g>,
+    lupa: <g {...p}><circle cx="17" cy="17" r="10"/><path d="M24.5 24.5L34 34"/></g>,
+    reciclar: <g {...p}><path d="M8 22a12 12 0 0 1 20-10"/><path d="M28 5v7h-7"/><path d="M32 18a12 12 0 0 1-20 10"/><path d="M12 35v-7h7"/></g>,
+    ferramenta: <g {...p}><path d="M26 5a8 8 0 0 0-7 11L6 29a3 3 0 0 0 4 4l13-13a8 8 0 0 0 11-7l-5 5-4-1-1-4z"/></g>,
+    coleta: <g {...p}><path d="M20 4v10M15 9l5 5 5-5"/><path d="M7 18h26v17H7z"/><path d="M7 25h26"/></g>,
+    folha: <g {...p}><path d="M8 33C7 17 17 7 34 6c0 16-9 26-26 27z"/><path d="M8 33l15-15"/></g>,
+    gota: <g {...p}><path d="M20 5c6 9 11 14 11 20a11 11 0 0 1-22 0c0-6 5-11 11-20z"/></g>,
+    roteador: <g {...p}><rect x="5" y="23" width="30" height="12" rx="3"/><path d="M12 23L9 8M28 23l3-15"/><path d="M12 29h1M18 29h1" strokeWidth={sw + 1.5}/></g>,
+    globo: <g {...p}><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="7" ry="15"/><path d="M5 20h30"/></g>,
+  };
+  return <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">{paths[name]}</svg>;
+}
+
+/* Decorações no estilo dos stickers EFAF (formas próprias) */
+const Sparkle = ({ s = 60, c = "var(--amarelo)", style }) => (
+  <svg className="deco" style={style} width={s} height={s} viewBox="0 0 40 40"><path d="M20 2c1.5 10 8 16.5 18 18-10 1.5-16.5 8-18 18-1.5-10-8-16.5-18-18C12 18.5 18.5 12 20 2z" fill={c}/></svg>
+);
+const Burst = ({ s = 70, c = "var(--verde-2)", style }) => (
+  <svg className="deco" style={style} width={s} height={s} viewBox="0 0 40 40">
+    {Array.from({ length: 16 }).map((_, i) => { const a = i * Math.PI / 8; return <line key={i} x1={20 + Math.cos(a) * 5} y1={20 + Math.sin(a) * 5} x2={20 + Math.cos(a) * 19} y2={20 + Math.sin(a) * 19} stroke={c} strokeWidth="2.6" strokeLinecap="round"/>; })}
+  </svg>
+);
+const Arrow = ({ s = 60, c = "var(--rosa)", style }) => (
+  <svg className="deco" style={style} width={s} height={s} viewBox="0 0 40 40"><path d="M8 32L30 10M14 9h17v17" fill="none" stroke={c} strokeWidth="6" strokeLinecap="square"/></svg>
+);
+const Asterisk = ({ s = 50, c = "var(--preto)", style }) => (
+  <svg className="deco" style={style} width={s} height={s} viewBox="0 0 40 40">
+    {[0, 60, 120].map(r => <rect key={r} x="16.5" y="3" width="7" height="34" rx="3.5" fill={c} transform={`rotate(${r} 20 20)`}/>)}
+  </svg>
+);
+
+/* =====================================================================
+   COMPONENTES REUTILIZÁVEIS
+   ===================================================================== */
+function ParticipantIcon({ id, size = 72, iconSize = 42, round }) {
+  const p = PARTICIPANTES[id];
+  return <div className="part-ico" style={{ background: p.cor, width: size, height: size, borderRadius: round ? "50%" : undefined }}><Icon name={p.icone} size={iconSize}/></div>;
+}
+
+function Field({ label, value, big }) {
+  return (
+    <div>
+      <div className="f-label">{label}:</div>
+      <div className={"f-box" + (big ? " big" : "")}>{value}</div>
+    </div>
+  );
+}
+
+/* Cartão de comunicado: mesma aparência para todos, sem marcações */
+function ComunicadoCard({ c, versao = "original", k = 1 }) {
+  const d = c[versao];
+  return (
+    <div className="card" style={{ "--k": k }}>
+      <div className="card-bar">
+        <span className="card-id">{c.titulo || "COMUNICADO " + c.id}</span>
+        <span className="card-dots"><i/><i/><i/></span>
+      </div>
+      <div className="card-body">
+        <Field label="De" value={d.de}/>
+        <Field label="Para" value={d.para}/>
+        <Field label="Mensagem" value={d.mensagem} big/>
+      </div>
+    </div>
+  );
+}
+
+function MiniCard({ c, versao }) {
+  const d = c[versao];
+  return (
+    <>
+      <div className="mb"><span>{c.titulo || "COMUNICADO " + c.id}</span><span className="card-dots" style={{ "--k": .7 }}><i/><i/><i/></span></div>
+      <div className="mrow"><b>DE</b><span>{d.de}</span></div>
+      <div className="mrow"><b>PARA</b><span>{d.para}</span></div>
+      <div className="mrow"><b>MSG</b><span>{d.mensagem}</span></div>
+    </>
+  );
+}
+
+/* Descobre o participante a partir do texto do campo (sem adivinhar quando está vazio) */
+const normalizar = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+function participantePorNome(texto) {
+  const t = normalizar(texto);
+  if (!t) return null;
+  return Object.keys(PARTICIPANTES).find(k => normalizar(PARTICIPANTES[k].nome) === t || normalizar(PARTICIPANTES[k].curto) === t) || null;
+}
+
+/* =====================================================================
+   SEÇÃO 1 — COMUNICADOS
+   ===================================================================== */
+function SecaoComunicados({ abrir, abrirComparar, simples }) {
+  const cartoes = (
+    <div className="cards-row">
+      {COMUNICADOS.map((c, i) => (
+        <button key={c.id} className="card-btn" onClick={() => abrir(i)} aria-label={"Ampliar comunicado " + c.id}>
+          <ComunicadoCard c={c} k={simples ? 0.98 : 0.94}/>
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className={"section" + (simples ? " sec-com-simples" : "")}>
+      {!simples && (
+        <>
+          <span className="label"><span className="dot"/>Participantes</span>
+          <div className="part-row">
+            {Object.keys(PARTICIPANTES).map(id => (
+              <div className="part" key={id}>
+                <ParticipantIcon id={id}/>
+                <div>
+                  <div className="part-kind">{id === "organizacao" ? "Envia" : "Equipe"}</div>
+                  <div className="part-name">{PARTICIPANTES[id].nome}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {simples ? (
+        <div className="com-centro">
+          <span className="label"><span className="dot" style={{ background: "var(--azul)" }}/>Comunicados</span>
+          {cartoes}
+        </div>
+      ) : (
+        <>
+          <div style={{ marginTop: 30 }}><span className="label"><span className="dot" style={{ background: "var(--azul)" }}/>Comunicados</span></div>
+          {cartoes}
+        </>
+      )}
+
+      <div className="home-foot">
+        <button className="btn discreto" onClick={abrirComparar}><Icon name="comparar" size={30}/>Comparar comunicados</button>
+        <span className="hint"><Icon name="ampliar" size={26} sw={3}/>Clique em um comunicado para ampliar</span>
+      </div>
+      {PIXY_IMG && <img className="pixy" src={PIXY_IMG} alt=""/>}
+    </div>
+  );
+}
+
+function OverlayAmpliado({ idx, setIdx, revisada, setRevisada, fechar, simular }) {
+  const c = COMUNICADOS[idx];
+  const k = revisada ? 1.3 : 1.45;
+  return (
+    <div className="overlay">
+      <div className="ov-stage">
+        <div className="ov-col" key={"o" + idx}>
+          {revisada && <span className="ver-tag">Versão original</span>}
+          <ComunicadoCard c={c} versao="original" k={k}/>
+        </div>
+        {revisada && (
+          <div className="ov-col slide" key={"r" + idx}>
+            <span className="ver-tag rev">Versão revisada</span>
+            <ComunicadoCard c={c} versao="revisada" k={k}/>
+          </div>
+        )}
+      </div>
+      <div className="ov-controls">
+        <button className="btn discreto sm" onClick={() => setIdx((idx + 3) % 4)}><Icon name="anterior" size={28}/>Anterior</button>
+        <button className="btn discreto" onClick={() => setRevisada(!revisada)}>
+          <Icon name={revisada ? "reiniciar" : "olho"} size={30}/>{revisada ? "Voltar à versão original" : "Ver versão revisada"}
+        </button>
+        <button className="btn azul" onClick={() => simular(idx, revisada ? "revisada" : "original")}><Icon name="enviar" size={30}/>Simular envio</button>
+        <button className="btn discreto sm" onClick={() => setIdx((idx + 1) % 4)}>Próximo<Icon name="proximo" size={28}/></button>
+        <button className="btn discreto sm" onClick={fechar}><Icon name="fechar" size={26}/>Visão geral</button>
+      </div>
+    </div>
+  );
+}
+
+function OverlayComparar({ sel, setSel, versao, setVersao, fechar }) {
+  const toggle = i => setSel(sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i].sort());
+  const n = sel.length;
+  const k = n <= 1 ? 1.45 : n === 2 ? 1.36 : n === 3 ? 1.1 : 0.96;
+  return (
+    <div className="overlay">
+      <div className="ov-top">
+        <span className="label" style={{ height: 44 }}><span className="dot"/>Comparar</span>
+        {COMUNICADOS.map((c, i) => (
+          <button key={c.id} className={"chip" + (sel.includes(i) ? " on" : "")} onClick={() => toggle(i)}>{c.id}</button>
+        ))}
+        <div style={{ flex: 1 }}/>
+        <div className="seg">
+          <button className={versao === "original" ? "on" : ""} onClick={() => setVersao("original")}>Versão original</button>
+          <button className={versao === "revisada" ? "on" : ""} onClick={() => setVersao("revisada")}>Versão revisada</button>
+        </div>
+        <button className="btn discreto sm" onClick={fechar}><Icon name="fechar" size={26}/>Visão geral</button>
+      </div>
+      <div className="ov-stage" style={{ gap: n >= 3 ? 40 : 70 }}>
+        {n === 0 && <div className="empty-msg">Escolha os comunicados que deseja comparar.</div>}
+        {sel.map(i => (
+          <div className="ov-col" key={COMUNICADOS[i].id + versao}>
+            <ComunicadoCard c={COMUNICADOS[i]} versao={versao} k={k}/>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   SEÇÃO 2 — SIMULAR ENVIO (mapa da rede da escola)
+   ===================================================================== */
+
+/* Demonstração pré-configurada (não altera os comunicados 01–04) */
+const COMUNICADO_INTERNO = {
+  id: "interno",
+  titulo: "COMUNICADO INTERNO",
+  original: { de: "Organização", para: "Biblioteca", mensagem: "A apresentação de robótica será no laboratório, às 10h." },
+};
+
+/* Geometria do mapa (coordenadas internas da área do mapa) */
+const MAPA = { W: 1312, H: 708 };
+const AMB_ORDEM = ["organizacao", "biblioteca", "laboratorio", "estandes"];
+const AMB_W = 290, AMB_H = 146, AMB_X = 304, AMB_TOP = 58, AMB_GAP = 14;
+const ambY = i => AMB_TOP + i * (AMB_H + AMB_GAP) + AMB_H / 2;
+const GEO = {
+  zona:     { x: 14, y: 30, w: 1032, h: 664 },
+  pc:       Object.fromEntries(AMB_ORDEM.map((id, i) => [id, { x: AMB_X + AMB_W - 62, y: ambY(i) }])),
+  doca:     Object.fromEntries(AMB_ORDEM.map((id, i) => [id, { x: 160, y: ambY(i) }])), // onde o comunicado fica ao chegar
+  switch:   { x: 830, y: 371 },
+  roteador: { x: 830, y: 596 },
+  internet: { x: 1180, y: 596 },
+  espera:   { x: 830, y: 192 },   // comunicado sem destinatário permanece aqui, junto ao switch
+  chegadaInternet: { x: 1180, y: 478 },
+};
+const MINI_W = 262, MINI_H = 150, LEG = 900;
+
+/* Monta o percurso a partir dos campos do comunicado (nunca inventa origem ou destino) */
+function planejarEnvio(modo, d) {
+  const sw = GEO.switch;
+  if (modo === "internet") {
+    const o = GEO.pc.organizacao;
+    const L1 = ["pc-organizacao"], L2 = [...L1, "sw-rt"], L3 = [...L2, "rt-net"];
+    return {
+      tipo: "token",
+      inicial: { show: true, x: o.x, y: o.y, o: 0, s: .6, instant: true, lit: [], fim: null },
+      passos: [
+        { t: 40,              p: { instant: false, o: 1, s: 1 } },
+        { t: 400,             p: { x: sw.x, y: sw.y, lit: L1 } },
+        { t: 400 + LEG,       p: { x: GEO.roteador.x, y: GEO.roteador.y, lit: L2 } },
+        { t: 400 + 2 * LEG,   p: { x: GEO.internet.x, y: GEO.internet.y, lit: L3 } },
+        { t: 400 + 3 * LEG,   p: { x: GEO.chegadaInternet.x, y: GEO.chegadaInternet.y, fim: "internet" } },
+      ],
+    };
+  }
+  const origem = participantePorNome(d.de);
+  const destino = participantePorNome(d.para);
+  const passos = [];
+  let inicial, t, lit = [];
+  if (origem) {
+    const p = GEO.pc[origem];
+    inicial = { show: true, x: p.x, y: p.y, o: 0, s: .8, instant: true, lit: [], fim: null };
+    passos.push({ t: 40, p: { instant: false, o: 1, s: 1 } });
+    lit = ["pc-" + origem];
+    passos.push({ t: 420, p: { x: sw.x, y: sw.y, lit: [...lit] } });
+    t = 420 + LEG;
+  } else {
+    // Sem remetente: o comunicado surge no switch, sem computador de origem
+    inicial = { show: true, x: sw.x, y: sw.y, o: 0, s: .6, instant: true, lit: [], fim: null };
+    passos.push({ t: 40, p: { instant: false, o: 1, s: 1 } });
+    t = 750;
+  }
+  if (destino) {
+    lit = [...lit, "pc-" + destino];
+    const p = GEO.pc[destino], dk = GEO.doca[destino];
+    passos.push({ t, p: { x: p.x, y: p.y, lit: [...lit] } });
+    passos.push({ t: t + LEG, p: { x: dk.x, y: dk.y, fim: destino } });
+  } else {
+    // Sem destinatário: permanece junto ao switch, sem escolher computador
+    passos.push({ t, p: { x: GEO.espera.x, y: GEO.espera.y } });
+  }
+  return { tipo: "card", inicial, passos };
+}
+const estadoFinal = plano => ({ ...plano.passos.reduce((a, x) => ({ ...a, ...x.p }), { ...plano.inicial }), instant: true, o: 1, s: 1 });
+
+/* Ilustrações da rede */
+function PcIcon({ chegou }) {
+  return (
+    <svg width="92" height="80" viewBox="0 0 92 80">
+      <rect x="3" y="3" width="86" height="56" rx="9" fill="var(--off)" stroke="var(--preto)" strokeWidth="3.5"/>
+      <rect x="10" y="10" width="72" height="42" rx="4" fill="var(--preto)"/>
+      {!chegou && <g><rect x="16" y="17" width="30" height="5" rx="2.5" fill="var(--verde)"/><rect x="16" y="27" width="44" height="5" rx="2.5" fill="var(--azul)"/><rect x="16" y="37" width="22" height="5" rx="2.5" fill="var(--rosa)"/></g>}
+      {chegou && <g style={{ animation: "pop .4s both", transformBox: "fill-box", transformOrigin: "center" }}>
+        <rect x="27" y="16" width="38" height="28" rx="4" fill="var(--amarelo)" stroke="var(--off)" strokeWidth="2.5"/>
+        <path d="M28 18l18 14 18-14" fill="none" stroke="var(--preto)" strokeWidth="2.5" strokeLinejoin="round"/>
+      </g>}
+      <path d="M38 59l-4 11h24l-4-11" fill="var(--off)" stroke="var(--preto)" strokeWidth="3.5" strokeLinejoin="round"/>
+      <rect x="24" y="69" width="44" height="8" rx="4" fill="var(--off)" stroke="var(--preto)" strokeWidth="3.5"/>
+    </svg>
+  );
+}
+function SwitchIcon() {
+  return (
+    <svg width="210" height="100" viewBox="0 0 210 100">
+      <rect x="3" y="3" width="204" height="94" rx="16" fill="var(--azul)" stroke="var(--preto)" strokeWidth="3.5"/>
+      <text x="20" y="38" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize="26" fill="var(--preto)">Switch</text>
+      {[0, 1, 2, 3].map(i => <circle key={i} cx={150 + i * 13} cy="29" r="4" fill="var(--verde)" stroke="var(--preto)" strokeWidth="1.8"/>)}
+      {Array.from({ length: 8 }).map((_, i) => (
+        <g key={i}>
+          <rect x={18 + i * 23} y="54" width="19" height="26" rx="3" fill="var(--off)" stroke="var(--preto)" strokeWidth="2.5"/>
+          <rect x={22.5 + i * 23} y="62" width="10" height="13" rx="1.5" fill="var(--preto)"/>
+        </g>
+      ))}
+    </svg>
+  );
+}
+function RoteadorIcon() {
+  return (
+    <svg width="170" height="120" viewBox="0 0 170 120">
+      <path d="M40 48L26 8M130 48l14-40" stroke="var(--preto)" strokeWidth="5" strokeLinecap="round"/>
+      <circle cx="26" cy="8" r="6" fill="var(--rosa)" stroke="var(--preto)" strokeWidth="2.5"/>
+      <circle cx="144" cy="8" r="6" fill="var(--rosa)" stroke="var(--preto)" strokeWidth="2.5"/>
+      <rect x="3" y="46" width="164" height="70" rx="18" fill="var(--amarelo)" stroke="var(--preto)" strokeWidth="3.5"/>
+      <text x="85" y="82" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize="25" fill="var(--preto)">Roteador</text>
+      {[0, 1, 2].map(i => <circle key={i} cx={68 + i * 17} cy="101" r="4" fill="var(--verde)" stroke="var(--preto)" strokeWidth="1.8"/>)}
+    </svg>
+  );
+}
+function NuvemIcon({ ativa }) {
+  return (
+    <svg width="250" height="160" viewBox="0 0 250 160">
+      <path d="M60 140h132a44 44 0 0 0 8-87 56 56 0 0 0-104-14 40 40 0 0 0-50 37A36 36 0 0 0 60 140z"
+        fill="var(--off)" stroke={ativa ? "var(--rosa)" : "var(--preto)"} strokeWidth={ativa ? 7 : 3.5} strokeLinejoin="round"
+        style={{ transition: "stroke .3s, stroke-width .3s" }}/>
+      <g transform="translate(103,40)" fill="none" stroke="var(--preto)" strokeWidth="2.6" strokeLinecap="round">
+        <circle cx="22" cy="22" r="20"/><ellipse cx="22" cy="22" rx="9" ry="20"/><path d="M2 22h40M6 12h32M6 32h32"/>
+      </g>
+      <text x="125" y="122" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize="25" fill="var(--preto)">Internet</text>
+    </svg>
+  );
+}
+
+function SecaoEnvio({ sim, setSim, simples }) {
+  // O modo simples tem sua própria seleção (Comunicado 04 original por padrão) e não altera a do modo completo
+  const sel = simples ? { modo: sim.modoS, idx: sim.idxS, versao: sim.versaoS } : { modo: sim.modo, idx: sim.idx, versao: sim.versao };
+  const modo = sel.modo;
+  const msg = modo === "interno" ? COMUNICADO_INTERNO : COMUNICADOS[sel.idx];
+  const versao = modo === "interno" ? "original" : sel.versao;
+  const d = msg[versao];
+  const VAZIO = { show: false, x: 0, y: 0, o: 0, s: 1, instant: true, lit: [], fim: null, tipo: "card" };
+  const [st, setSt] = useState(VAZIO);
+  const simRef = useRef(sim); simRef.current = sim;
+
+  // Ao sair da aba: a animação em curso é encerrada e, ao voltar, aparece já concluída (sem atualizações tardias)
+  useEffect(() => () => {
+    const r = simRef.current.run;
+    if (r) setSim(prev => (prev.run === r ? { ...prev, visto: r } : prev));
+  }, []);
+
+  useEffect(() => {
+    if (!sim.run) { setSt(VAZIO); return; }
+    const plano = planejarEnvio(modo, d);
+    if (sim.visto === sim.run) { setSt({ ...estadoFinal(plano), tipo: plano.tipo }); return; }
+    setSt({ ...plano.inicial, tipo: plano.tipo });
+    const r = sim.run;
+    const timers = plano.passos.map(x => setTimeout(() => setSt(s => ({ ...s, ...x.p })), x.t));
+    const ultimo = plano.passos[plano.passos.length - 1].t;
+    timers.push(setTimeout(() => setSim(prev => (prev.run === r ? { ...prev, visto: r } : prev)), ultimo + 1000));
+    return () => timers.forEach(clearTimeout);
+  }, [sim.run]);
+
+  const rede = sim.rede;
+  const internetPronta = rede >= 3;
+  const podeSimular = modo !== "internet" || internetPronta;
+  const iniciar = () => { if (podeSimular) setSim(prev => ({ ...prev, run: prev.run + 1 })); };
+  const escolher = patch => {
+    const p = simples && patch.modo ? { modoS: patch.modo } : patch;
+    setSim(prev => ({ ...prev, ...p, run: 0, visto: 0 }));
+  };
+
+  // Mapa com escala uniforme: todas as coordenadas internas (equipamentos, cabos e trajetos) acompanham juntas
+  const canvasRef = useRef(null);
+  const [enc, setEnc] = useState({ s: 1, x: 0, y: 0 });
+  useLayoutEffect(() => {
+    const el = canvasRef.current; if (!el) return;
+    const medir = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      const k = Math.min(w / MAPA.W, h / MAPA.H);
+      setEnc({ s: k, x: (w - MAPA.W * k) / 2, y: (h - MAPA.H * k) / 2 });
+    };
+    medir();
+    const ro = new ResizeObserver(medir); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const revelar = n => setSim(prev => ({ ...prev, rede: n }));
+  const reiniciarMapa = () => setSim(prev => ({ ...prev, rede: 1, run: 0, visto: 0 }));
+
+  const corCaminho = st.tipo === "token" ? "var(--rosa)" : "var(--azul)";
+  const cabo = (key, a, b, novo) => {
+    const on = st.show && st.lit.includes(key);
+    return (
+      <g key={key} className={novo ? "cabo-in" : ""}>
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--preto)" strokeWidth={on ? 13 : 7} strokeLinecap="round" style={{ transition: "stroke-width .35s" }}/>
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={on ? corCaminho : "var(--azul-claro)"} strokeWidth={on ? 7 : 2.5} strokeLinecap="round" style={{ transition: "stroke .35s, stroke-width .35s" }}/>
+      </g>
+    );
+  };
+
+  const z = GEO.zona;
+  return (
+    <div className="section">
+      <div className="sim-wrap">
+        <div className={"sim-side" + (simples ? " estreito" : "")}>
+          <div className="side-lbl">Tipo de simulação</div>
+          <div className="seg seg-modo">
+            <button className={modo === "interno" ? "on" : ""} onClick={() => escolher({ modo: "interno" })}>Comunicado interno</button>
+            <button className={modo === "internet" ? "on" : ""} onClick={() => escolher({ modo: "internet" })}>Acesso à internet</button>
+            <button className={modo === "comunicados" ? "on" : ""} onClick={() => escolher({ modo: "comunicados" })}>Comunicados 01 a 04</button>
+          </div>
+
+          {modo === "comunicados" && simples && (
+            <div style={{ marginTop: 10 }}><ComunicadoCard c={msg} versao={versao} k={0.76}/></div>
+          )}
+          {modo === "comunicados" && !simples && (
+            <>
+              <div className="side-lbl" style={{ marginTop: 4 }}>Comunicado</div>
+              <div className="chip-grid">
+                {COMUNICADOS.map((cc, i) => (
+                  <button key={cc.id} className={"chip" + (sel.idx === i ? " on" : "")} onClick={() => escolher({ idx: i })}>{cc.id}</button>
+                ))}
+              </div>
+              <div className="side-lbl" style={{ marginTop: 4 }}>Versão</div>
+              <div className="seg" style={{ alignSelf: "flex-start" }}>
+                <button className={sel.versao === "original" ? "on" : ""} onClick={() => escolher({ versao: "original" })}>Original</button>
+                <button className={sel.versao === "revisada" ? "on" : ""} onClick={() => escolher({ versao: "revisada" })}>Revisada</button>
+              </div>
+              <div><ComunicadoCard c={msg} versao={versao} k={0.7}/></div>
+            </>
+          )}
+          {modo === "interno" && <div style={{ marginTop: 10 }}><ComunicadoCard c={msg} versao="original" k={simples ? 0.76 : 0.8}/></div>}
+          {modo === "internet" && (
+            <div style={{ marginTop: 10 }}>
+              <div className="card" style={{ "--k": simples ? 0.76 : 0.8 }}>
+                <div className="card-bar" style={{ background: "var(--rosa)" }}>
+                  <span className="card-id">ACESSO À INTERNET</span><span className="card-dots"><i/><i/><i/></span>
+                </div>
+                <div className="card-body">
+                  <Field label="Origem" value="Computador da Organização"/>
+                  <Field label="Destino" value="Internet"/>
+                </div>
+              </div>
+              {!internetPronta && <div className="side-hint">Revele o roteador e a internet no mapa para simular.</div>}
+            </div>
+          )}
+
+          <div style={{ flex: 1 }}/>
+          <div className={"sim-acoes" + (simples ? " empilhado" : "")}>
+            <button className={"btn sm " + (modo === "internet" ? "rosa" : "verde")} style={{ flex: 1, justifyContent: "center", padding: "0 16px" }} disabled={!podeSimular} onClick={iniciar}>
+              <Icon name={sim.run ? "reiniciar" : (modo === "internet" ? "lupa" : "enviar")} size={28}/>
+              {modo === "internet" ? (sim.run ? "Repetir acesso" : "Simular acesso à internet") : (sim.run ? "Repetir envio" : "Simular envio")}
+            </button>
+            {simples ? (
+              <button className="btn discreto sm" style={{ justifyContent: "center" }} onClick={() => escolher({})}><Icon name="fechar" size={24}/>Limpar simulação</button>
+            ) : (
+              <button className="btn discreto" style={{ width: 58, height: 54, padding: 0, justifyContent: "center" }} onClick={() => escolher({})} aria-label="Limpar simulação" title="Limpar simulação">
+                <Icon name="fechar" size={26}/>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="sim-main">
+          <div className="map-bar">
+            <span className="label"><span className="dot" style={{ background: "var(--azul)" }}/>Mapa da rede</span>
+            <div style={{ flex: 1 }}/>
+            <button className="btn sm amarelo" disabled={rede >= 2} onClick={() => revelar(2)}><Icon name="roteador" size={28}/>Mostrar roteador</button>
+            <button className="btn sm rosa" disabled={rede !== 2} onClick={() => revelar(3)}><Icon name="globo" size={28}/>Mostrar internet</button>
+            {!simples && <button className="btn discreto sm" onClick={reiniciarMapa}><Icon name="reiniciar" size={26}/>Reiniciar mapa</button>}
+          </div>
+
+          <div className="sim-canvas" ref={canvasRef}>
+            <div className="net" style={{ width: MAPA.W, height: MAPA.H, transformOrigin: "0 0", transform: `translate(${enc.x}px, ${enc.y}px) scale(${enc.s})` }}>
+              <div className="zona" style={{ left: z.x, top: z.y, width: z.w, height: z.h }}>
+                <span className="zona-lbl">Rede da escola</span>
+              </div>
+
+              {AMB_ORDEM.map((id, i) => (
+                <div key={id} className={"amb" + (st.fim === id ? " got" : "")} style={{ left: AMB_X, top: ambY(i) - AMB_H / 2, width: AMB_W, height: AMB_H }}>
+                  <div className="amb-id">
+                    <ParticipantIcon id={id} size={54} iconSize={32}/>
+                    <div className="amb-nm">{PARTICIPANTES[id].nome}</div>
+                  </div>
+                </div>
+              ))}
+
+              <svg width={MAPA.W} height={MAPA.H} style={{ position: "absolute", left: 0, top: 0 }}>
+                {AMB_ORDEM.map(id => cabo("pc-" + id, GEO.pc[id], GEO.switch))}
+                {rede >= 2 && cabo("sw-rt", GEO.switch, GEO.roteador, true)}
+                {rede >= 3 && cabo("rt-net", GEO.roteador, GEO.internet, true)}
+              </svg>
+
+              {AMB_ORDEM.map(id => (
+                <div key={id} className="equip" style={{ left: GEO.pc[id].x - 46, top: GEO.pc[id].y - 40 }}>
+                  <PcIcon chegou={st.fim === id}/>
+                </div>
+              ))}
+              <div className="equip" style={{ left: GEO.switch.x - 105, top: GEO.switch.y - 50 }}><SwitchIcon/></div>
+              {rede >= 2 && <div className="equip reveal" style={{ left: GEO.roteador.x - 85, top: GEO.roteador.y - 70 }}><RoteadorIcon/></div>}
+              {rede >= 3 && <div className="equip reveal" style={{ left: GEO.internet.x - 125, top: GEO.internet.y - 80 }}><NuvemIcon ativa={st.fim === "internet"}/></div>}
+
+              {st.show && st.tipo === "card" && (
+                <div className="mini" style={{
+                  transform: `translate(${st.x - MINI_W / 2}px, ${st.y - MINI_H / 2}px) scale(${st.s})`,
+                  opacity: st.o,
+                  transition: st.instant ? "none" : "transform .9s cubic-bezier(.55,0,.25,1), opacity .35s ease",
+                }}>
+                  <MiniCard c={msg} versao={versao}/>
+                </div>
+              )}
+              {st.show && st.tipo === "token" && (
+                <div className="token" style={{
+                  transform: `translate(${st.x - 33}px, ${st.y - 33}px) scale(${st.s})`,
+                  opacity: st.o,
+                  transition: st.instant ? "none" : "transform .9s cubic-bezier(.55,0,.25,1), opacity .35s ease",
+                }}>
+                  <Icon name="lupa" size={36} stroke="var(--preto)" sw={3.4}/>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   SEÇÃO 3 — REGRAS DE COMUNICAÇÃO
+   ===================================================================== */
+function SecaoRegras({ n, setN }) {
+  return (
+    <div className="section">
+      <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
+        <div className="h1">REGRAS DE COMUNICAÇÃO</div>
+        <Sparkle s={52} style={{ position: "relative" }}/>
+      </div>
+      <div className="rules">
+        {REGRAS.map((r, i) => i < n ? (
+          <div className="rule on" key={i}>
+            <div className="rule-top" style={{ background: r.cor }}>
+              <span className="rule-n">{String(i + 1).padStart(2, "0")}</span>
+              <div className="rule-ico"><Icon name={r.icone} size={92} sw={2.6}/></div>
+            </div>
+            <div className="rule-txt">{r.texto}</div>
+          </div>
+        ) : (
+          <div key={i} className={"rule off" + (i === n ? " next" : "")} onClick={() => i === n && setN(n + 1)}>
+            <span className="ghost">{String(i + 1).padStart(2, "0")}</span>
+          </div>
+        ))}
+      </div>
+      <div className="rules-foot">
+        <button className="btn rosa" disabled={n >= REGRAS.length} onClick={() => setN(n + 1)}>
+          <Icon name="olho" size={30}/>{n === 0 ? "Revelar primeira regra" : n < REGRAS.length ? "Revelar próxima regra" : "Todas as regras reveladas"}
+        </button>
+        <button className="btn discreto" disabled={n === 0} onClick={() => setN(Math.max(0, n - 1))}><Icon name="anterior" size={28}/>Ocultar última</button>
+        <button className="btn discreto" disabled={n === 0} onClick={() => setN(0)}><Icon name="reiniciar" size={28}/>Recomeçar</button>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   SEÇÃO 4 — COMUNICAÇÃO DIGITAL
+   ===================================================================== */
+function Computador({ x, ativo, recebeu, confirmado, rotulo }) {
+  const pop = { animation: "pop .4s both", transformBox: "fill-box", transformOrigin: "center" };
+  return (
+    <g transform={`translate(${x},0)`}>
+      {/* monitor */}
+      <rect x="0" y="40" width="300" height="230" rx="26" fill="var(--off)" stroke="var(--preto)" strokeWidth="4"/>
+      <rect x="22" y="62" width="256" height="170" rx="14" fill="var(--preto)"/>
+      <circle cx="262" cy="252" r="6" fill={ativo || recebeu ? "var(--verde)" : "#bbb"} stroke="var(--preto)" strokeWidth="2"/>
+      <path d="M120 270l-12 38h84l-12-38" fill="var(--off)" stroke="var(--preto)" strokeWidth="4" strokeLinejoin="round"/>
+      <rect x="60" y="306" width="180" height="16" rx="8" fill="var(--off)" stroke="var(--preto)" strokeWidth="4"/>
+      {/* teclado */}
+      <rect x="20" y="340" width="260" height="44" rx="12" fill="var(--off)" stroke="var(--preto)" strokeWidth="4"/>
+      {Array.from({ length: 9 }).map((_, i) => <rect key={i} x={36 + i * 26} y="352" width="18" height="8" rx="2" fill="var(--preto)" opacity=".75"/>)}
+      <rect x="80" y="366" width="140" height="8" rx="2" fill="var(--preto)" opacity=".75"/>
+      {/* tela */}
+      {ativo && !confirmado && (
+        <g>
+          <rect x="44" y="84" width="130" height="12" rx="6" fill="var(--verde)"/>
+          <rect x="44" y="108" width="190" height="12" rx="6" fill="var(--azul)"/>
+          <rect x="44" y="132" width="90" height="12" rx="6" fill="var(--rosa)"/>
+          <rect x="44" y="156" width="160" height="12" rx="6" fill="var(--amarelo)"/>
+          <text x="44" y="210" fill="var(--off)" fontFamily="Bai Jamjuree, sans-serif" fontWeight="600" fontSize="22">&gt; enviar_</text>
+        </g>
+      )}
+      {confirmado && (
+        <g style={pop}>
+          <rect x="34" y="74" width="232" height="146" rx="12" fill="var(--verde)"/>
+          <circle cx="150" cy="112" r="22" fill="var(--off)" stroke="var(--preto)" strokeWidth="3"/>
+          <path d="M139 112l8 8 15-16" fill="none" stroke="var(--preto)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+          <text x="150" y="168" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize="25" fill="var(--preto)">Recebimento</text>
+          <text x="150" y="198" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize="25" fill="var(--preto)">confirmado</text>
+        </g>
+      )}
+      {recebeu && (
+        <g style={pop}>
+          <rect x="95" y="100" width="110" height="78" rx="10" fill="var(--amarelo)" stroke="var(--off)" strokeWidth="4"/>
+          <path d="M97 104l53 40 53-40" fill="none" stroke="var(--preto)" strokeWidth="4" strokeLinejoin="round"/>
+          <text x="150" y="214" textAnchor="middle" fill="var(--verde)" fontFamily="Bai Jamjuree, sans-serif" fontWeight="700" fontSize="22" letterSpacing="3">01101</text>
+        </g>
+      )}
+      <text x="150" y="420" textAnchor="middle" fontFamily="Bai Jamjuree, sans-serif" fontWeight="600" fontSize="20" letterSpacing="3" fill="var(--preto)">{rotulo}</text>
+    </g>
+  );
+}
+
+const CABO = "M 500 210 C 640 210, 640 330, 780 330 S 920 210, 1060 210";
+const CABO_X = 104;
+const caboNoPalco = CABO.replace(/(\d+) (\d+)/g, (m, a, b) => (+a + CABO_X) + " " + b);
+const DURACAO_DADOS = 1800;
+
+const DIG_INICIAL = { run: 0, def: false, recebido: false, conf: "nenhuma", confRun: 0 };
+
+function SecaoDigital({ dig, setDig }) {
+  const [transmitindo, setTransmitindo] = useState(false);
+  const tm = useRef({ t: null, tRun: 0, c: null, cRun: 0 });
+
+  const limpar = () => { clearTimeout(tm.current.t); clearTimeout(tm.current.c); tm.current.t = null; tm.current.c = null; };
+
+  // Ao sair da aba: cancela os temporizadores e deixa o estado no ponto final (sem atualizações tardias)
+  useEffect(() => () => {
+    const p = { ...tm.current };
+    limpar();
+    if (p.t) setDig(d => (d.run === p.tRun ? { ...d, recebido: true } : d));
+    if (p.c) setDig(d => (d.confRun === p.cRun && d.conf === "indo" ? { ...d, conf: "concluida" } : d));
+  }, []);
+
+  // Reinício pela barra de ferramentas ou "Reiniciar tudo"
+  useEffect(() => { if (dig.run === 0) { limpar(); setTransmitindo(false); } }, [dig.run]);
+
+  const iniciar = () => {
+    limpar();
+    const r = dig.run + 1;
+    setTransmitindo(true);
+    setDig(d => ({ ...d, run: r, recebido: false, conf: "nenhuma" }));
+    tm.current.tRun = r;
+    tm.current.t = setTimeout(() => {
+      tm.current.t = null;
+      setTransmitindo(false);
+      setDig(d => (d.run === r ? { ...d, recebido: true } : d));
+    }, DURACAO_DADOS + 50);
+  };
+
+  const podeConfirmar = dig.recebido && dig.conf !== "indo" && !transmitindo;
+  const confirmar = () => {
+    if (!podeConfirmar) return;
+    clearTimeout(tm.current.c);
+    const c = dig.confRun + 1;
+    setDig(d => ({ ...d, conf: "indo", confRun: c }));
+    tm.current.cRun = c;
+    tm.current.c = setTimeout(() => {
+      tm.current.c = null;
+      setDig(d => (d.confRun === c ? { ...d, conf: "concluida" } : d));
+    }, DURACAO_DADOS + 50);
+  };
+
+  return (
+    <div className="section">
+      <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+        <div className="h1">COMUNICAÇÃO DIGITAL</div>
+        <Burst s={58} style={{ position: "relative" }}/>
+        <div style={{ flex: 1 }}/>
+        <button className="btn sm verde" onClick={iniciar}>
+          <Icon name={dig.run ? "reiniciar" : "play"} size={28}/>{dig.run ? "Repetir transmissão" : "Iniciar transmissão"}
+        </button>
+        <button className="btn sm amarelo" disabled={!podeConfirmar} onClick={confirmar}>
+          <Icon name="check" size={28}/>Enviar confirmação
+        </button>
+        <button className="btn sm rosa" onClick={() => setDig(d => ({ ...d, def: !d.def }))}>
+          <Icon name={dig.def ? "fechar" : "lampada"} size={28}/>{dig.def ? "Ocultar definição" : "Revelar definição"}
+        </button>
+      </div>
+
+      <div className="dig-scene">
+        <svg width="1768" height="430" viewBox="0 0 1768 430" style={{ position: "absolute", left: 0, top: 0 }}>
+          <g transform={`translate(${CABO_X},0)`}>
+            <path d={CABO} fill="none" stroke="var(--preto)" strokeWidth="10" strokeLinecap="round"/>
+            <path d={CABO} fill="none" stroke={dig.conf === "indo" ? "var(--verde)" : (transmitindo || dig.recebido ? "var(--azul)" : "var(--azul-claro)")} strokeWidth="4" strokeLinecap="round" style={{ transition: "stroke .4s" }}/>
+            <g stroke="rgba(44,152,212,.6)" strokeWidth="2" fill="none">
+              <path d="M300 40V10M1260 40V10M300 18h960"/>
+            </g>
+            <Computador x={200} ativo={true} recebeu={false} confirmado={dig.conf === "concluida"} rotulo="COMPUTADOR A"/>
+            <Computador x={1060} ativo={false} recebeu={dig.recebido} rotulo="COMPUTADOR B"/>
+          </g>
+        </svg>
+        {transmitindo && (
+          <div key={"d" + dig.run} className="data-chip run" style={{ offsetPath: `path("${caboNoPalco}")` }}>01101</div>
+        )}
+        {dig.conf === "indo" && (
+          <div key={"c" + dig.confRun} className="data-chip conf run-back" style={{ offsetPath: `path("${caboNoPalco}")` }}>Recebido!</div>
+        )}
+      </div>
+
+      {dig.def ? (
+        <div className="def">
+          <div className="def-bar"><span className="def-title">{PROTOCOLO.titulo}</span><span className="card-dots" style={{ "--k": 1.2 }}><i/><i/><i/></span></div>
+          <div className="def-body">“{PROTOCOLO.definicao}”</div>
+        </div>
+      ) : <div className="def-slot"/>}
+    </div>
+  );
+}
+
+/* =====================================================================
+   SEÇÃO 5 — MISSÃO
+   ===================================================================== */
+function SecaoMissao({ opcao, setOpcao }) {
+  const itens = MISSAO.opcoes[opcao] || MISSAO.opcoes[0];
+  return (
+    <div className="section">
+      <div className="mission">
+        <div className="m-left" style={{ position: "relative" }}>
+          <span className="label"><span className="dot" style={{ background: "var(--amarelo)" }}/>Desafio desplugado</span>
+          <div className="m-title">{MISSAO.titulo1.replace(/\d+/, String(opcao + 1))}</div>
+          <div className="m-pill"><span className="m-title" style={{ fontSize: 88, marginTop: 0, display: "block" }}>{MISSAO.titulo2}</span></div>
+          <div className="m-text">{MISSAO.texto}</div>
+          <div className="teams">
+            {EQUIPES.map(id => (
+              <div className="team" key={id}><ParticipantIcon id={id} size={54} iconSize={32} round/>{PARTICIPANTES[id].nome}</div>
+            ))}
+          </div>
+          <Sparkle s={64} style={{ left: 560, top: 62 }}/>
+        </div>
+        <div className="m-right" style={{ position: "relative" }}>
+          <div className="opt-row">
+            <div className="seg opt-seg">
+              {MISSAO.opcoes.map((_, i) => (
+                <button key={i} className={opcao === i ? "on" : ""} onClick={() => setOpcao(i)}>Opção {i + 1}</button>
+              ))}
+            </div>
+          </div>
+          {itens.map((l, i) => (
+            <div className="remind" key={opcao + "-" + i} style={{ animationDelay: (i * .1) + "s", marginLeft: i === 1 ? 36 : 0 }}>
+              <div className="rn" style={{ background: CORES_LEMBRETE[i] }}><Icon name={l.icone} size={48} sw={2.8}/></div>
+              <div className="rt">{l.texto}</div>
+            </div>
+          ))}
+          <Asterisk s={42} c="var(--rosa)" style={{ left: -30, top: 40 }}/>
+          <Burst s={74} style={{ left: -40, bottom: -60 }}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   SEÇÃO 6 — INVENTÁRIO
+   ===================================================================== */
+/* desc = condição revelada; orient = "O que podemos fazer?" revelado (só depois da condição) */
+const INV_INICIAL = { desc: [false, false, false], orient: [false, false, false], ambiental: false, comunicado: false };
+
+function Equipamento({ tipo, tam = 112 }) {
+  const s = { stroke: "var(--preto)", strokeWidth: 3.5, strokeLinejoin: "round", strokeLinecap: "round" };
+  if (tipo === "computador") return (
+    <svg width={tam} height={tam} viewBox="0 0 120 120">
+      <rect x="4" y="16" width="74" height="54" rx="8" fill="var(--off)" {...s}/>
+      <rect x="11" y="23" width="60" height="40" rx="3" fill="var(--azul)"/>
+      <path d="M35 70l-4 11h20l-4-11" fill="var(--off)" {...s}/>
+      <rect x="23" y="81" width="36" height="7" rx="3.5" fill="var(--off)" {...s}/>
+      <rect x="86" y="14" width="30" height="78" rx="6" fill="var(--amarelo)" {...s}/>
+      <path d="M93 27h16M93 36h16" fill="none" {...s} strokeWidth="3"/>
+      <circle cx="101" cy="77" r="4.5" fill="var(--off)" {...s} strokeWidth="2.5"/>
+      <rect x="6" y="96" width="78" height="16" rx="5" fill="var(--off)" {...s}/>
+      <path d="M15 104h60" fill="none" {...s} strokeWidth="3" strokeDasharray="4 5"/>
+    </svg>
+  );
+  if (tipo === "monitor") return (
+    <svg width={tam} height={tam} viewBox="0 0 120 120">
+      <rect x="6" y="18" width="108" height="68" rx="9" fill="var(--off)" {...s}/>
+      <rect x="14" y="26" width="92" height="52" rx="3" fill="var(--azul-claro)"/>
+      <path d="M22 70l18-18 12 12 10-8 22 14" fill="none" stroke="var(--azul)" strokeWidth="3.5" strokeLinejoin="round"/>
+      <path d="M52 86l-6 16h28l-6-16" fill="var(--off)" {...s}/>
+      <rect x="34" y="102" width="52" height="8" rx="4" fill="var(--off)" {...s}/>
+    </svg>
+  );
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 120 120">
+      <path d="M84 60l32-24v58z" fill="var(--amarelo)" opacity=".55"/>
+      <rect x="28" y="34" width="22" height="9" rx="3" fill="var(--off)" {...s}/>
+      <rect x="6" y="42" width="84" height="46" rx="11" fill="var(--rosa)" {...s}/>
+      <path d="M16 55h30M16 64h30M16 73h30" fill="none" {...s} strokeWidth="3"/>
+      <circle cx="68" cy="65" r="15" fill="var(--off)" {...s}/>
+      <circle cx="68" cy="65" r="6" fill="var(--preto)"/>
+      <path d="M18 88v9M78 88v9" fill="none" {...s}/>
+    </svg>
+  );
+}
+
+function SecaoInventario({ inv, setInv, simples }) {
+  const I = INVENTARIO;
+  const desc = inv.desc || [false, false, false];
+  // 1º clique: condição. Recolher a condição também recolhe a orientação daquele equipamento.
+  const alternarDesc = i => setInv(v => {
+    const d = (v.desc || [false, false, false]).map((x, j) => (j === i ? !x : x));
+    const o = v.orient.map((x, j) => (j === i && !d[i] ? false : x));
+    return { ...v, desc: d, orient: o };
+  });
+  // 2º clique: orientação (só existe com a condição aberta)
+  const alternarOrient = i => setInv(v => ((v.desc || [])[i] ? { ...v, orient: v.orient.map((x, j) => (j === i ? !x : x)) } : v));
+  return (
+    <div className={"section" + (simples ? " inv-simples" : "")}>
+      <div className="inv-head">
+        <div className="h1" style={{ fontSize: 50 }}>{I.titulo}</div>
+        {!simples && <span className="inv-sub">{I.subtitulo}</span>}
+        <div style={{ flex: 1 }}/>
+        <button className="btn discreto sm" onClick={() => setInv(INV_INICIAL)}><Icon name="reiniciar" size={26}/>Reiniciar visualização</button>
+      </div>
+
+      <div className="inv-cards">
+        {I.equipamentos.map((e, i) => {
+          const temDesc = desc[i];
+          const aberto = temDesc && inv.orient[i];
+          return (
+            <div className="inv-card" key={i}>
+              <div className="inv-bar"><span>EQUIPAMENTO {String(i + 1).padStart(2, "0")}</span><span className="card-dots" style={{ "--k": .9 }}><i/><i/><i/></span></div>
+              <div className="inv-body">
+                <button className={"inv-top" + (temDesc ? " on" : "")} onClick={() => alternarDesc(i)}
+                  aria-expanded={temDesc} aria-controls={"inv-desc-" + i}
+                  aria-label={e.nome + (temDesc ? ": ocultar condição" : ": mostrar condição")}>
+                  <span className="inv-ill"><Equipamento tipo={e.ilustracao} tam={simples ? 150 : 112}/></span>
+                  <span className="inv-txt">
+                    <span className="inv-nome">{e.nome}</span>
+                    <span className="inv-desc" id={"inv-desc-" + i} aria-live="polite">
+                      {temDesc && <span className="inv-desc-in">“{e.descricao}”</span>}
+                    </span>
+                  </span>
+                  <span className="inv-tog" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 22 22"><path d={temDesc ? "M5 11h12" : "M5 11h12M11 5v12"} stroke="currentColor" strokeWidth="3" strokeLinecap="round"/></svg>
+                  </span>
+                </button>
+                <div className="inv-acao">
+                  {temDesc && (
+                    <button className={"btn sm inv-q" + (aberto ? " escuro" : "")} style={{ boxShadow: aberto ? "none" : undefined }} onClick={() => alternarOrient(i)} aria-expanded={!!aberto}>
+                      <Icon name={aberto ? "fechar" : "lampada"} size={26} stroke={aberto ? "var(--off)" : "var(--preto)"}/>O que podemos fazer?
+                    </button>
+                  )}
+                  {aberto ? (
+                    <div className="inv-or" style={{ background: e.cor }}>
+                      <div className="inv-or-t"><Icon name={e.icone} size={simples ? 32 : 28} sw={3}/>{e.acao}</div>
+                      <div className="inv-or-x">“{e.orientacao}”</div>
+                    </div>
+                  ) : <div className="inv-or-slot"/>}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {!simples && <div className="inv-bottom">
+        <div className={"inv-slot" + (inv.ambiental ? " open" : "")}>
+          {inv.ambiental ? (
+            <div className="panel">
+              <div className="panel-bar" style={{ background: "var(--verde)" }}>
+                <Icon name="folha" size={30} sw={3}/>{I.ambiental.titulo}
+                <button className="panel-x" onClick={() => setInv(v => ({ ...v, ambiental: false }))} aria-label="Fechar"><Icon name="fechar" size={22}/></button>
+              </div>
+              <div className="panel-body">
+                {I.ambiental.paragrafos.map((p, k) => (
+                  <div className="amb-row" key={k}>
+                    <span className="amb-ico" style={{ background: k === 0 ? "var(--verde)" : "var(--azul)" }}><Icon name={p.icone} size={26} sw={3}/></span>
+                    <span>{p.texto}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <button className="btn verde" onClick={() => setInv(v => ({ ...v, ambiental: true }))}><Icon name="folha" size={30}/>Por que essas decisões importam?</button>
+          )}
+        </div>
+
+        <div className={"inv-slot" + (inv.comunicado ? " open" : "")}>
+          {inv.comunicado ? (
+            <div className="inv-com">
+              <div className="panel" style={{ height: "auto" }}>
+                <div className="panel-bar" style={{ background: "var(--azul)" }}>
+                  COMUNICADO
+                  <span className="card-dots" style={{ "--k": 1, marginLeft: 8 }}><i/><i/><i/></span>
+                  <button className="panel-x" onClick={() => setInv(v => ({ ...v, comunicado: false }))} aria-label="Fechar"><Icon name="fechar" size={22}/></button>
+                </div>
+                <div className="com-body">
+                  <div className="com-row">
+                    <div className="com-f"><span className="com-l">De:</span><span className="com-b">{I.comunicado.de}</span></div>
+                    <div className="com-f"><span className="com-l">Para:</span><span className="com-b">{I.comunicado.para}</span></div>
+                  </div>
+                  <div className="com-f"><span className="com-l">Mensagem:</span><span className="com-b">{I.comunicado.mensagem}</span></div>
+                </div>
+              </div>
+              <div className="lembrete">
+                {I.lembrete.map((x, k) => (
+                  <React.Fragment key={k}>
+                    {k > 0 && <Icon name="proximo" size={26} sw={3.4}/>}
+                    <span className="lem-step">{x}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <button className="btn azul" onClick={() => setInv(v => ({ ...v, comunicado: true }))}><Icon name="enviar" size={30}/>Comunicar à organização</button>
+          )}
+        </div>
+      </div>}
+    </div>
+  );
+}
+
+/* =====================================================================
+   APLICAÇÃO
+   ===================================================================== */
+const ESTADO_INICIAL = {
+  secao: 0,
+  ampliado: null, revisada: false,
+  comparar: false, compSel: [], compVersao: "original",
+  sim: { modo: "comunicados", idx: 0, versao: "original", modoS: "comunicados", idxS: 3, versaoS: "original", run: 0, visto: 0, rede: 1 },
+  regras: 0,
+  dig: DIG_INICIAL,
+  missao: 0,
+  inv: INV_INICIAL,
+};
+
+function App() {
+  const [s, setS] = useState(ESTADO_INICIAL);
+  const up = patch => setS(prev => ({ ...prev, ...(typeof patch === "function" ? patch(prev) : patch) }));
+
+  // Modo simples: estado global de apresentação, separado das interações (não é apagado por "Reiniciar tudo")
+  const [simples, setSimples] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const menuRef = useRef(null);
+  const alternarModo = () => {
+    const entrando = !simples;
+    setSimples(entrando);
+    setMenuAberto(false);
+    // Aba 02: ao entrar, o modo simples começa em "Comunicados 01 a 04" com o Comunicado 04 original.
+    // A seleção do modo completo (modo/idx/versao) fica guardada e volta ao sair. Só a simulação em exibição é limpa.
+    up(prev => ({ sim: entrando
+      ? { ...prev.sim, modoS: "comunicados", idxS: 3, versaoS: "original", run: 0, visto: 0 }
+      : { ...prev.sim, run: 0, visto: 0 } }));
+  };
+  useEffect(() => {
+    if (!menuAberto) return;
+    const fora = e => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuAberto(false); };
+    const esc = e => { if (e.key === "Escape") setMenuAberto(false); };
+    document.addEventListener("mousedown", fora);
+    window.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", fora); window.removeEventListener("keydown", esc); };
+  }, [menuAberto]);
+  useEffect(() => { if (!simples) setMenuAberto(false); }, [simples]);
+
+  const irPara = i => up({ secao: Math.max(0, Math.min(SECOES.length - 1, i)), ampliado: null, comparar: false });
+  const reiniciarSecao = () => {
+    const sec = SECOES[s.secao].id;
+    if (sec === "comunicados") up({ ampliado: null, revisada: false, comparar: false, compSel: [], compVersao: "original" });
+    if (sec === "envio") up({ sim: { ...s.sim, run: 0, visto: 0, rede: 1 } });
+    if (sec === "regras") up({ regras: 0 });
+    if (sec === "digital") up({ dig: DIG_INICIAL });
+    if (sec === "missao") up({ missao: 0 });
+    if (sec === "inventario") up({ inv: INV_INICIAL });
+  };
+
+  // Teclado / passador de slides: setas trocam de seção (ou de comunicado, se um estiver ampliado). Esc fecha.
+  useEffect(() => {
+    const onKey = e => {
+      const prox = ["ArrowRight", "PageDown"].includes(e.key), ant = ["ArrowLeft", "PageUp"].includes(e.key);
+      if (e.key === "Escape") { up({ ampliado: null, comparar: false }); return; }
+      if (!prox && !ant) return;
+      e.preventDefault();
+      setS(prev => {
+        if (prev.ampliado !== null) return { ...prev, ampliado: (prev.ampliado + (prox ? 1 : 3)) % 4 };
+        if (prev.comparar) return prev;
+        const n = Math.max(0, Math.min(SECOES.length - 1, prev.secao + (prox ? 1 : -1)));
+        return { ...prev, secao: n };
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const sec = SECOES[s.secao].id;
+
+  return (
+    <>
+      <div className="win-shadow"/>
+      <div className="win">
+        <div className="titlebar">
+          <div className="app-mark">
+            <svg width="28" height="28" viewBox="0 0 8 8" shapeRendering="crispEdges">
+              <rect x="1" y="1" width="6" height="4" fill="var(--azul)"/><rect x="2" y="5" width="2" height="2" fill="var(--azul)"/>
+              <rect x="2" y="2" width="1" height="1" fill="var(--off)"/><rect x="5" y="2" width="1" height="1" fill="var(--off)"/><rect x="3" y="3" width="2" height="1" fill="var(--off)"/>
+            </svg>
+          </div>
+          <div className="app-name">CENTRAL DE COMUNICAÇÃO</div>
+          <div className="app-sub">Festival das Ideias</div>
+          <div className="spacer"/>
+          {simples && (
+            <div className="irpara" ref={menuRef}>
+              <button className="reset-all" onClick={() => setMenuAberto(v => !v)} aria-haspopup="menu" aria-expanded={menuAberto}>
+                Ir para <span aria-hidden="true" style={{ fontSize: 13 }}>{menuAberto ? "▲" : "▼"}</span>
+              </button>
+              {menuAberto && (
+                <div className="irpara-menu" role="menu">
+                  {SECOES.map((x, i) => (
+                    <button key={x.id} role="menuitem" className={i === s.secao ? "on" : ""} onClick={() => { irPara(i); setMenuAberto(false); }}>
+                      <span className="num">{String(i + 1).padStart(2, "0")}</span>{x.nome}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <button className={"reset-all modo-btn" + (simples ? " on" : "")} onClick={alternarModo} aria-pressed={simples}>
+            {simples ? "Sair do modo simples" : "Modo simples"}
+          </button>
+          <button className="reset-all" onClick={() => setS(ESTADO_INICIAL)}>Reiniciar tudo</button>
+          <div className="winctl" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 13h20" stroke="var(--preto)" strokeWidth="2.6"/></svg>
+            <svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="var(--preto)" strokeWidth="2.6"/></svg>
+            <svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 4l18 18M22 4L4 22" stroke="var(--preto)" strokeWidth="2.6"/></svg>
+          </div>
+        </div>
+
+        {!simples && <div className="toolbar">
+          <button className="navbtn" disabled={s.secao === 0} onClick={() => irPara(s.secao - 1)} title="Voltar" aria-label="Voltar"><Icon name="anterior" size={34}/></button>
+          <button className="navbtn" disabled={s.secao === SECOES.length - 1} onClick={() => irPara(s.secao + 1)} title="Avançar" aria-label="Avançar"><Icon name="proximo" size={34}/></button>
+          <button className="navbtn" onClick={() => irPara(0)} title="Tela inicial" aria-label="Tela inicial"><Icon name="casa" size={34}/></button>
+          <button className="navbtn" onClick={reiniciarSecao} title="Reiniciar esta etapa" aria-label="Reiniciar esta etapa"><Icon name="reiniciar" size={34}/></button>
+          <div className="navsep"/>
+          <div className="tabs">
+            {SECOES.map((x, i) => (
+              <button key={x.id} className={"tab" + (i === s.secao ? " on" : "")} onClick={() => irPara(i)}>
+                <span className="num">{String(i + 1).padStart(2, "0")}</span>{x.nome}
+              </button>
+            ))}
+          </div>
+        </div>}
+
+        <div className="content">
+          {sec === "comunicados" && (
+            <>
+              <SecaoComunicados simples={simples} abrir={i => up({ ampliado: i, revisada: false })} abrirComparar={() => up({ comparar: true })}/>
+              {s.ampliado !== null && (
+                <OverlayAmpliado idx={s.ampliado} revisada={s.revisada}
+                  setIdx={i => up({ ampliado: i, revisada: false })}
+                  setRevisada={v => up({ revisada: v })}
+                  fechar={() => up({ ampliado: null, revisada: false })}
+                  simular={(idx, versao) => up(prev => ({ secao: 1, ampliado: null, revisada: false, sim: simples
+                    ? { ...prev.sim, modoS: "comunicados", idxS: idx, versaoS: versao, run: prev.sim.run + 1 }
+                    : { ...prev.sim, modo: "comunicados", idx, versao, run: prev.sim.run + 1 } }))}/>
+              )}
+              {s.comparar && (
+                <OverlayComparar sel={s.compSel} setSel={v => up({ compSel: v })}
+                  versao={s.compVersao} setVersao={v => up({ compVersao: v })}
+                  fechar={() => up({ comparar: false })}/>
+              )}
+            </>
+          )}
+          {sec === "envio" && <SecaoEnvio key="envio" simples={simples} sim={s.sim} setSim={v => up(prev => ({ sim: typeof v === "function" ? v(prev.sim) : v }))}/>}
+          {sec === "regras" && <SecaoRegras n={s.regras} setN={v => up({ regras: v })}/>}
+          {sec === "digital" && <SecaoDigital dig={s.dig} setDig={v => up(prev => ({ dig: typeof v === "function" ? v(prev.dig) : v }))}/>}
+          {sec === "missao" && <SecaoMissao opcao={s.missao} setOpcao={v => up({ missao: v })}/>}
+          {sec === "inventario" && <SecaoInventario simples={simples} inv={s.inv} setInv={v => up(prev => ({ inv: typeof v === "function" ? v(prev.inv) : v }))}/>}
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
